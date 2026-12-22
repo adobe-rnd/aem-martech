@@ -421,6 +421,18 @@ npm run update:vendor               # latest published versions
 npm run update:vendor -- 2.37.1 3.0.1  # or specific versions
 ```
 
+The **Update vendored libraries** GitHub Actions workflow checks the latest stable
+Alloy and ACDL releases every Monday at 09:00 UTC. When the vendored files change,
+it runs syntax checks, lint, and tests, then opens or updates a single PR on
+`automation/update-vendored-libraries`. It does not merge the PR. When nothing
+changes, it does not open a new PR.
+
+Once the workflow is on the default branch, you can also run it manually from the
+Actions tab. It uses the built-in `GITHUB_TOKEN`; the repository must allow GitHub
+Actions to create pull requests. The workflow explicitly dispatches CI on the
+update branch because bot-created PRs do not trigger `pull_request` workflows
+with this token.
+
 ## Web SDK Configuration
 
 This project manages the on-page, self-hosted implementation of the Adobe Experience Platform Web SDK (`alloy.js`).
