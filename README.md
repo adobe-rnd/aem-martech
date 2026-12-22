@@ -411,14 +411,14 @@ SDK initialization and configuration live in your project's code rather than the
 ## Dependencies
 
 This plugin includes the following core libraries:
-- **Adobe Experience Platform WebSDK**: `v2.31.1` (`alloy.min.js`)
+- **Adobe Experience Platform WebSDK**: `v2.37.1` (`alloy.min.js`)
 - **Adobe Client Data Layer**: `v3.0.1` (`acdl.min.js`)
 
 To update the vendored copies from Adobe's official distribution channels (the WebSDK
 self-hosting CDN and the ACDL npm package), and keep the version numbers above in sync, run:
 ```sh
 npm run update:vendor               # latest published versions
-npm run update:vendor -- 2.31.1 3.0.1  # or specific versions
+npm run update:vendor -- 2.37.1 3.0.1  # or specific versions
 ```
 
 ## Web SDK Configuration
