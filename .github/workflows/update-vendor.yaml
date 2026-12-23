@@ -1,0 +1,71 @@
+name: Update vendored libraries
+
+on:
+  schedule:
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: update-vendored-libraries
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run update:vendor
+      - name: Detect vendor updates
+        id: changes
+        run: |
+          changes="$(git diff --name-only -- README.md src/alloy.min.js src/acdl.min.js)"
+          if [[ -n "$changes" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Validate updated libraries
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          node --check src/alloy.min.js
+          node --check src/acdl.min.js
+          npm run lint
+          npm test
+      - name: Open or update vendor PR
+        id: pr
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          branch: automation/update-vendored-libraries
+          delete-branch: true
+          add-paths: |
+            README.md
+            src/alloy.min.js
+            src/acdl.min.js
+          commit-message: |
+            chore(deps): update vendored Adobe libraries
+
+            Co-authored-by: Copilot App <223556219+Copilot@users.noreply.github.com>
+          title: 'chore(deps): update vendored Adobe libraries'
+          body: |
+            Update Alloy and Adobe Client Data Layer to their latest stable npm releases using `npm run update:vendor`.
+
+            The workflow checks bundle syntax and runs lint and tests before opening this PR. Review the version changes in the README before merging.
+      # PRs created with GITHUB_TOKEN do not trigger pull_request workflows.
+      - name: Run CI on the update branch
+        if: steps.pr.outputs.pull-request-operation == 'created' || steps.pr.outputs.pull-request-operation == 'updated'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_BRANCH: ${{ steps.pr.outputs.pull-request-branch }}
+        run: gh workflow run ci.yaml --ref "$PR_BRANCH"

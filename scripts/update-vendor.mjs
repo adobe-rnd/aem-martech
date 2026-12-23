@@ -50,7 +50,11 @@ try {
   const tarball = readdirSync(tmp).find((f) => f.endsWith('.tgz'));
   execSync(`tar -xzf ${tarball}`, { cwd: tmp });
   const acdlSource = readFileSync(join(tmp, 'package', 'dist', 'adobe-client-data-layer.min.js'), 'utf-8');
-  writeFileSync(join(root, 'src', 'acdl.min.js'), acdlSource);
+  const acdlPath = join(root, 'src', 'acdl.min.js');
+  // Ignore the distribution's trailing newline when the vendored build is unchanged.
+  if (readFileSync(acdlPath, 'utf-8').trimEnd() !== acdlSource.trimEnd()) {
+    writeFileSync(acdlPath, acdlSource);
+  }
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }
